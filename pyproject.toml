@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nl-surf-warehouse"
+version = "0.1.0"
+description = "Offline-first analytics engineering project for Dutch North Sea surf conditions"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "dbt-core>=1.8,<2",
+  "dbt-duckdb>=1.8,<2",
+  "duckdb>=1.0",
+  "pandas>=2.0",
+  "PyYAML>=6.0",
+  "requests>=2.31",
+  "rws-waterinfo>=1.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pre-commit>=3.7",
+  "pytest>=8.0",
+  "ruff>=0.5",
+  "sqlfluff>=3.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["ingestion*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
