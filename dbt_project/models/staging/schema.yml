@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: stg_rws__waves
+    description: Cleaned, deduplicated long-form RWS wave, water-level, and water-temperature observations with UTC and Amsterdam timestamps.
+    columns:
+      - name: station_id
+        description: RWS station identifier.
+        tests: [not_null]
+      - name: observed_at_utc
+        description: Observation timestamp represented in UTC.
+        tests: [not_null]
+      - name: observed_at_amsterdam
+        description: Observation timestamp represented as Amsterdam local wall time.
+        tests: [not_null]
+      - name: quantity_name
+        description: Logical quantity name or configured source quantity code.
+        tests: [not_null]
+      - name: measurement_value
+        description: Numeric measurement in the source unit.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+                row_condition: "is_impossible_value = false"
+      - name: unit
+        description: Original source unit.
+      - name: is_impossible_value
+        description: Flag for generic physically impossible negative or extreme source values.
+        tests: [not_null]
+      - name: source_name
+        description: Source system name.
+        tests: [not_null]
+      - name: loaded_at_utc
+        description: UTC ingestion timestamp.
+        tests: [not_null]
+      - name: batch_id
+        description: Ingestion batch identifier.
+        tests: [not_null]
+  - name: stg_knmi__wind
+    description: Cleaned, deduplicated KNMI wind and temperature observations with UTC and Amsterdam timestamps.
+    columns:
+      - name: station_id
+        description: KNMI station identifier.
+        tests: [not_null]
+      - name: observed_at_utc
+        description: Observation timestamp represented in UTC.
+        tests: [not_null]
+      - name: observed_at_amsterdam
+        description: Observation timestamp represented as Amsterdam local wall time.
+        tests: [not_null]
+      - name: wind_speed_ms
+        description: Wind speed in metres per second.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+                row_condition: "is_impossible_value = false"
+      - name: wind_direction_degrees
+        description: Meteorological wind-from direction in degrees, from 0 to 360.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 360
+                row_condition: "is_impossible_value = false"
+      - name: wind_gust_ms
+        description: Wind gust in metres per second.
+        tests: [not_null]
+      - name: air_temperature_c
+        description: Air temperature in degrees Celsius.
+        tests: [not_null]
+      - name: is_impossible_value
+        description: Flag for physically impossible or extreme meteorological values.
+        tests: [not_null]
+      - name: source_name
+        description: Source system name.
+        tests: [not_null]
+      - name: loaded_at_utc
+        description: UTC ingestion timestamp.
+        tests: [not_null]
+      - name: batch_id
+        description: Ingestion batch identifier.
+        tests: [not_null]

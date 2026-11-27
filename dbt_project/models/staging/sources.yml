@@ -1,0 +1,51 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Idempotently loaded observations from source adapters.
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 3, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: rws_waves
+        description: Long-form RWS wave, period, level, and water-temperature observations.
+        columns:
+          - name: station_id
+            description: Source station identifier; verify before live use.
+          - name: timestamp
+            description: Observation timestamp normalized to UTC during ingestion.
+          - name: quantity_name
+            description: Configured logical quantity or source quantity code.
+          - name: measurement_value
+            description: Numeric source measurement in the source unit.
+          - name: unit
+            description: Source unit code or label.
+          - name: _source
+            description: Ingestion source name.
+          - name: _loaded_at
+            description: UTC time when this record was loaded.
+          - name: _batch_id
+            description: Ingestion batch identifier.
+      - name: knmi_wind
+        description: KNMI station wind and air-temperature observations.
+        columns:
+          - name: station_id
+            description: Source station identifier; verify before live use.
+          - name: timestamp
+            description: Observation timestamp normalized to UTC during ingestion.
+          - name: wind_speed_ms
+            description: Wind speed in metres per second.
+          - name: wind_direction_degrees
+            description: Meteorological wind-from direction in degrees.
+          - name: wind_gust_ms
+            description: Wind gust in metres per second.
+          - name: air_temperature_c
+            description: Air temperature in degrees Celsius.
+          - name: _source
+            description: Ingestion source name.
+          - name: _loaded_at
+            description: UTC time when this record was loaded.
+          - name: _batch_id
+            description: Ingestion batch identifier.
