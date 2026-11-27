@@ -1,0 +1,23 @@
+name: nl_surf_warehouse
+version: "1.0.0"
+config-version: 2
+profile: nl_surf_warehouse
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  nl_surf_warehouse:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  nl_surf_warehouse:
+    +quote_columns: false

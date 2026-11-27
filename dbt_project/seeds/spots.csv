@@ -1,0 +1,4 @@
+spot_id,spot_name,coast_section,shore_normal_degrees,wave_station_id,wind_station_id,is_illustrative
+illustrative_spot_1,Illustrative Spot 1,illustrative,90,fixture_wave_station,fixture_wind_station,true
+illustrative_spot_2,Illustrative Spot 2,illustrative,TODO_VERIFY,TODO_VERIFY,TODO_VERIFY,true
+illustrative_spot_3,Illustrative Spot 3,illustrative,TODO_VERIFY,TODO_VERIFY,TODO_VERIFY,true
