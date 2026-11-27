@@ -1,0 +1,59 @@
+# Replace every TODO_VERIFY only after checking the relevant source catalogue.
+rws:
+  quantities:
+    - name: wave_height
+      description: Significant wave height (Hm0)
+      compartiment_code: TODO_VERIFY
+      eenheid_code: TODO_VERIFY
+      meetapparaat_code: TODO_VERIFY
+      grootheid_code: TODO_VERIFY
+      locatie_code: TODO_VERIFY
+      expected_unit: TODO_VERIFY
+    - name: wave_period
+      description: Wave period
+      compartiment_code: TODO_VERIFY
+      eenheid_code: TODO_VERIFY
+      meetapparaat_code: TODO_VERIFY
+      grootheid_code: TODO_VERIFY
+      locatie_code: TODO_VERIFY
+      expected_unit: TODO_VERIFY
+    - name: water_level
+      description: Water level
+      compartiment_code: TODO_VERIFY
+      eenheid_code: TODO_VERIFY
+      meetapparaat_code: TODO_VERIFY
+      grootheid_code: TODO_VERIFY
+      locatie_code: TODO_VERIFY
+      expected_unit: TODO_VERIFY
+    - name: water_temperature
+      description: Water temperature
+      compartiment_code: TODO_VERIFY
+      eenheid_code: TODO_VERIFY
+      meetapparaat_code: TODO_VERIFY
+      grootheid_code: TODO_VERIFY
+      locatie_code: TODO_VERIFY
+      expected_unit: TODO_VERIFY
+
+knmi:
+  open_data:
+    base_url: https://api.dataplatform.knmi.nl/open-data/v1
+    dataset_name: TODO_VERIFY
+    version: TODO_VERIFY
+    file_format: TODO_VERIFY
+    filename_date_regex: TODO_VERIFY
+    filename_date_format: TODO_VERIFY
+  csv_columns:
+    station_id: TODO_VERIFY
+    timestamp: TODO_VERIFY
+    wind_speed_ms: TODO_VERIFY
+    wind_direction_degrees: TODO_VERIFY
+    wind_gust_ms: TODO_VERIFY
+    air_temperature_c: TODO_VERIFY
+  csv_units:
+    wind_speed_ms: TODO_VERIFY
+    wind_direction_degrees: TODO_VERIFY
+    wind_gust_ms: TODO_VERIFY
+    air_temperature_c: TODO_VERIFY
+  stations:
+    - station_id: TODO_VERIFY
+      name: TODO_VERIFY
