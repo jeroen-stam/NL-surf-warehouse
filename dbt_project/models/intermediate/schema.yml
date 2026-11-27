@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: int_station_spot_map
+    description: Explicit spot-to-wave-station and spot-to-wind-station mapping from the reviewed spot seed.
+    columns:
+      - name: spot_id
+        description: Stable illustrative or verified surf spot identifier.
+        tests:
+          - not_null
+          - unique
+      - name: wave_station_id
+        description: Configured RWS station identifier; fixture-only values are synthetic and TODO_VERIFY values are unresolved.
+      - name: wind_station_id
+        description: Configured KNMI station identifier; fixture-only values are synthetic and TODO_VERIFY values are unresolved.
+  - name: int_conditions_hourly
+    description: Hourly spot observations aligned on configured stations, retaining hours with either source missing.
+    columns:
+      - name: spot_id
+        description: Spot identifier from the explicit station map.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_spot')
+                field: spot_id
+      - name: condition_hour_utc
+        description: UTC hour bucket for the condition record.
+        tests: [not_null]
+      - name: wave_height_m
+        description: Hourly significant wave height in metres.
+      - name: wave_period_s
+        description: Hourly wave period in seconds.
+      - name: water_level_m
+        description: Hourly water level in source metres.
+      - name: water_temperature_c
+        description: Hourly water temperature in degrees Celsius.
+      - name: wind_speed_ms
+        description: Hourly mean wind speed in metres per second.
+      - name: wind_direction_degrees
+        description: Hourly wind-from direction in degrees.
+      - name: wind_gust_ms
+        description: Hourly maximum gust in metres per second.
+      - name: air_temperature_c
+        description: Hourly mean air temperature in degrees Celsius.
+      - name: has_gap
+        description: True when either wave or wind observations are absent for this spot-hour.
+        tests: [not_null]
