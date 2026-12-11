@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: ruff check ingestion tests
+      - name: SQLFluff
+        run: sqlfluff lint --dialect duckdb dbt_project/models dbt_project/macros dbt_project/tests
+      - name: Pytest
+        run: pytest
+      - name: Fixture ingestion
+        run: python -m ingestion.load_raw --source all --start 2024-01-01 --end 2024-01-02 --fixtures
+      - name: Configure local dbt profile
+        run: cp dbt_project/profiles.yml.example dbt_project/profiles.yml
+      - name: Resolve dbt packages
+        run: dbt deps --project-dir dbt_project --profiles-dir dbt_project
+      - name: Seed
+        run: dbt seed --project-dir dbt_project --profiles-dir dbt_project
+      - name: Build
+        run: dbt build --project-dir dbt_project --profiles-dir dbt_project
+
+# Scheduled live refresh is intentionally disabled until the owner verifies
+# source mappings, dataset licence/format, and GitHub secret configuration.
+# on:
+#   schedule:
+#     - cron: "15 5 * * *"
