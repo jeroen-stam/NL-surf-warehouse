@@ -1,0 +1,4 @@
+station_id,timestamp,wind_speed_ms,wind_direction_degrees,wind_gust_ms,air_temperature_c
+fixture_wind_station,2024-01-01T09:00:00Z,5.0,270,7.0,8.2
+fixture_wind_station,2024-01-01T10:00:00Z,4.0,260,6.0,8.0
+fixture_wind_station,2024-01-01T11:00:00Z,3.5,250,5.5,7.8

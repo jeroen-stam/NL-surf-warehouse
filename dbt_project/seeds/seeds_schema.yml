@@ -1,0 +1,57 @@
+version: 2
+
+seeds:
+  - name: spots
+    description: Three clearly illustrative spots; TODO_VERIFY placeholders prevent accidental live station assignments.
+    columns:
+      - name: spot_id
+        description: Synthetic stable key for an example spot.
+        tests: [not_null, unique]
+      - name: spot_name
+        description: Clearly marked illustrative display name.
+        tests: [not_null]
+      - name: coast_section
+        description: Illustrative coast section label.
+        tests: [not_null]
+      - name: shore_normal_degrees
+        description: TODO_VERIFY; clockwise seaward-facing direction in degrees.
+      - name: wave_station_id
+        description: TODO_VERIFY; verified RWS station identifier required.
+      - name: wind_station_id
+        description: TODO_VERIFY; verified KNMI station identifier required.
+      - name: is_illustrative
+        description: Marks seed rows as non-operational examples.
+        tests: [not_null]
+  - name: surfability_rules
+    description: Starter score thresholds, allowed wind classes, component weights, and surfable cutoff. Values are illustrative.
+    columns:
+      - name: rule_name
+        description: Identifier of the scoring rule set.
+        tests: [not_null, unique]
+      - name: min_wave_height_m
+        description: Minimum permitted wave height in metres.
+        tests: [not_null]
+      - name: max_wave_height_m
+        description: Maximum permitted wave height in metres.
+        tests: [not_null]
+      - name: min_period_s
+        description: Minimum permitted period in seconds.
+        tests: [not_null]
+      - name: max_wind_speed_ms
+        description: Maximum permitted wind speed in metres per second.
+        tests: [not_null]
+      - name: allowed_wind_classes
+        description: Pipe-delimited wind classes eligible for a nonzero score.
+        tests: [not_null]
+      - name: wave_weight
+        description: Wave-fit weight; all three component weights should sum to 1.
+        tests: [not_null]
+      - name: period_weight
+        description: Period-fit weight; all three component weights should sum to 1.
+        tests: [not_null]
+      - name: wind_weight
+        description: Wind-fit weight; all three component weights should sum to 1.
+        tests: [not_null]
+      - name: surfable_score_threshold
+        description: Minimum weighted score from 0 to 100 for is_surfable.
+        tests: [not_null]
