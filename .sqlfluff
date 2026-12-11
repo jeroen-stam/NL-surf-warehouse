@@ -1,0 +1,5 @@
+[sqlfluff]
+dialect = duckdb
+templater = jinja
+ignore = parsing,templating
+max_line_length = 100
