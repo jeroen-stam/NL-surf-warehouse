@@ -1,59 +1,51 @@
-# Replace every TODO_VERIFY only after checking the relevant source catalogue.
+# Source series used by the ingestion adapters.
+# Verified against the RWS DDL catalogue and KNMI uurgegevens on 2026-12-17.
+
 rws:
+  # Hollandse Kust Zuid platform Alpha (52.233 N, 4.196 E) is the only active
+  # RWS wave station between Hoek van Holland and IJmuiden; it lies ~14 km from
+  # both Scheveningen and Katwijk. Observations arrive every 10 minutes.
   quantities:
     - name: wave_height
-      description: Significant wave height (Hm0)
-      compartiment_code: TODO_VERIFY
-      eenheid_code: TODO_VERIFY
-      meetapparaat_code: TODO_VERIFY
-      grootheid_code: TODO_VERIFY
-      locatie_code: TODO_VERIFY
-      expected_unit: TODO_VERIFY
+      description: Significant wave height in the spectral domain (Hm0), 30-500 mHz
+      locatie_code: hollandsekust.zuid.alpha
+      compartiment_code: OW
+      grootheid_code: Hm0
+      hoedanigheid_code: F003-050
+      expected_unit: cm
     - name: wave_period
-      description: Wave period
-      compartiment_code: TODO_VERIFY
-      eenheid_code: TODO_VERIFY
-      meetapparaat_code: TODO_VERIFY
-      grootheid_code: TODO_VERIFY
-      locatie_code: TODO_VERIFY
-      expected_unit: TODO_VERIFY
-    - name: water_level
-      description: Water level
-      compartiment_code: TODO_VERIFY
-      eenheid_code: TODO_VERIFY
-      meetapparaat_code: TODO_VERIFY
-      grootheid_code: TODO_VERIFY
-      locatie_code: TODO_VERIFY
-      expected_unit: TODO_VERIFY
+      # T1/3 (time-domain significant period) is closer to what surfers call
+      # "period" than Tm02, which reads ~1.5 s lower at this station.
+      description: Significant wave period (T1/3)
+      locatie_code: hollandsekust.zuid.alpha
+      compartiment_code: OW
+      grootheid_code: T1/3
+      hoedanigheid_code: NVT
+      expected_unit: s
     - name: water_temperature
-      description: Water temperature
-      compartiment_code: TODO_VERIFY
-      eenheid_code: TODO_VERIFY
-      meetapparaat_code: TODO_VERIFY
-      grootheid_code: TODO_VERIFY
-      locatie_code: TODO_VERIFY
-      expected_unit: TODO_VERIFY
+      description: Surface water temperature
+      locatie_code: hollandsekust.zuid.alpha
+      compartiment_code: OW
+      grootheid_code: T
+      hoedanigheid_code: NVT
+      expected_unit: oC
 
 knmi:
-  open_data:
-    base_url: https://api.dataplatform.knmi.nl/open-data/v1
-    dataset_name: TODO_VERIFY
-    version: TODO_VERIFY
-    file_format: TODO_VERIFY
-    filename_date_regex: TODO_VERIFY
-    filename_date_format: TODO_VERIFY
-  csv_columns:
-    station_id: TODO_VERIFY
-    timestamp: TODO_VERIFY
-    wind_speed_ms: TODO_VERIFY
-    wind_direction_degrees: TODO_VERIFY
-    wind_gust_ms: TODO_VERIFY
-    air_temperature_c: TODO_VERIFY
-  csv_units:
-    wind_speed_ms: TODO_VERIFY
-    wind_direction_degrees: TODO_VERIFY
-    wind_gust_ms: TODO_VERIFY
-    air_temperature_c: TODO_VERIFY
+  # Hourly station observations script endpoint; no API key required.
+  # Quirk: the hour part of start/end is applied as a per-day hour window and
+  # an end hour of 24 rolls into the next day, so the adapter requests whole
+  # days (hours 01-24) and the raw writer trims to the requested UTC range.
+  uurgegevens_url: https://www.daggegevens.knmi.nl/klimatologie/uurgegevens
+  # Source fields are integers in the scale below; multiply to get canonical units.
+  variables:
+    DD: {column: wind_direction_degrees, scale: 1}
+    FH: {column: wind_speed_ms, scale: 0.1}
+    FX: {column: wind_gust_ms, scale: 0.1}
+    T: {column: air_temperature_c, scale: 0.1}
+  # Coastal stations only: inland Voorschoten (215) reads ~38% lower wind speed
+  # than these stations (Sep-Dec 2026), which would overstate surfability.
   stations:
-    - station_id: TODO_VERIFY
-      name: TODO_VERIFY
+    - station_id: "330"
+      name: Hoek van Holland
+    - station_id: "225"
+      name: IJmuiden

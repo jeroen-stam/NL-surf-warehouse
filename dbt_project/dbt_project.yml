@@ -21,3 +21,7 @@ models:
 seeds:
   nl_surf_warehouse:
     +quote_columns: false
+    wind_stations:
+      +column_types: {wind_station_id: varchar}
+    spot_wind_stations:
+      +column_types: {wind_station_id: varchar}

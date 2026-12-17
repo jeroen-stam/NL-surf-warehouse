@@ -21,7 +21,9 @@ sources:
           - name: measurement_value
             description: Numeric source measurement in the source unit.
           - name: unit
-            description: Source unit code or label.
+            description: RWS Eenheid.Code (e.g. cm, s, oC).
+          - name: quality_code
+            description: RWS WaarnemingMetadata.Kwaliteitswaardecode.
           - name: _source
             description: Ingestion source name.
           - name: _loaded_at
@@ -29,12 +31,12 @@ sources:
           - name: _batch_id
             description: Ingestion batch identifier.
       - name: knmi_wind
-        description: KNMI station wind and air-temperature observations.
+        description: KNMI uurgegevens wind and air temperature, scaled from 0.1 units at ingestion.
         columns:
           - name: station_id
             description: Source station identifier; verify before live use.
           - name: timestamp
-            description: Observation timestamp normalized to UTC during ingestion.
+            description: End of the KNMI hourly interval (YYYYMMDD + HH hours UT), in UTC.
           - name: wind_speed_ms
             description: Wind speed in metres per second.
           - name: wind_direction_degrees

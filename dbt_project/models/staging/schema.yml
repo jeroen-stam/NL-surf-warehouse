@@ -17,18 +17,31 @@ models:
         description: Logical quantity name or configured source quantity code.
         tests: [not_null]
       - name: measurement_value
-        description: Numeric measurement in the source unit.
+        description: Measurement converted to the canonical unit for its quantity (cm to m).
         tests:
           - not_null
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
-                min_value: 0
-                max_value: 100
+                min_value: -3
+                max_value: 35
                 row_condition: "is_impossible_value = false"
       - name: unit
-        description: Original source unit.
+        description: Canonical unit (m, s, degC).
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['m', 's', 'degC']
+      - name: source_value
+        description: Value as delivered by RWS.
+      - name: source_unit
+        description: RWS Eenheid.Code as delivered.
+      - name: quality_code
+        description: RWS Kwaliteitswaardecode; 0 is a normal value.
       - name: is_impossible_value
-        description: Flag for generic physically impossible negative or extreme source values.
+        description: Outside per-quantity physical bounds (also catches the 999999999 missing sentinel).
+        tests: [not_null]
+      - name: is_quality_accepted
+        description: True when the RWS quality code is 0.
         tests: [not_null]
       - name: source_name
         description: Source system name.
@@ -48,33 +61,35 @@ models:
       - name: observed_at_utc
         description: Observation timestamp represented in UTC.
         tests: [not_null]
+      - name: hour_start_utc
+        description: Start of the hourly interval; KNMI timestamps mark the interval end.
+        tests: [not_null]
       - name: observed_at_amsterdam
         description: Observation timestamp represented as Amsterdam local wall time.
         tests: [not_null]
       - name: wind_speed_ms
-        description: Wind speed in metres per second.
+        description: Hourly mean wind speed (FH) in metres per second.
         tests:
-          - not_null
+          - not_null:
+              config:
+                severity: warn
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
                 min_value: 0
                 max_value: 100
                 row_condition: "is_impossible_value = false"
       - name: wind_direction_degrees
-        description: Meteorological wind-from direction in degrees, from 0 to 360.
+        description: Wind-from direction (DD) in degrees; NULL when KNMI reports calm (0) or variable (990).
         tests:
-          - not_null
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
                 min_value: 0
                 max_value: 360
                 row_condition: "is_impossible_value = false"
       - name: wind_gust_ms
-        description: Wind gust in metres per second.
-        tests: [not_null]
+        description: Maximum gust in the hour (FX) in metres per second.
       - name: air_temperature_c
-        description: Air temperature in degrees Celsius.
-        tests: [not_null]
+        description: Air temperature (T) in degrees Celsius; NULL at stations without a thermometer (e.g. IJmuiden).
       - name: is_impossible_value
         description: Flag for physically impossible or extreme meteorological values.
         tests: [not_null]

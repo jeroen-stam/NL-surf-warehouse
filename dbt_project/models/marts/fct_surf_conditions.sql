@@ -1,66 +1,74 @@
 {{ config(
     materialized='incremental',
     unique_key=['spot_id', 'condition_hour_utc'],
-    incremental_strategy='merge'
+    incremental_strategy='merge',
+    on_schema_change='fail'
 ) }}
 
-with conditions as (
+with
+{% if is_incremental() %}
+    -- Reprocess a 3-day window: KNMI hourly data lands with a lag, so
+    -- hours first loaded with a gap get completed on later runs.
+    loaded as (
+        select max(previous_fact.condition_hour_utc) as max_hour
+        from {{ this }} as previous_fact
+    ),
+{% endif %}
+
+conditions as (
     select hourly.*
     from {{ ref('int_conditions_hourly') }} as hourly
     {% if is_incremental() %}
-        where hourly.condition_hour_utc >= (
-            select coalesce(max(fact.condition_hour_utc), timestamp '1900-01-01')
-            from {{ this }} as fact
-        )
+        cross join loaded
+        where
+            loaded.max_hour is null
+            or hourly.condition_hour_utc >= {{ dbt.dateadd('day', -3, 'loaded.max_hour') }}
     {% endif %}
-),
-
-mapped as (
-    select
-        conditions.*,
-        spot.shore_normal_degrees
-    from conditions
-    inner join {{ ref('dim_spot') }} as spot
-        on conditions.spot_id = spot.spot_id
 ),
 
 classified as (
     select
-        *,
-        {{ is_offshore('wind_direction_degrees', 'shore_normal_degrees') }}
-            as is_offshore,
-        {{ wind_class('wind_direction_degrees', 'shore_normal_degrees') }}
-            as wind_class
-    from mapped
+        conditions.*,
+        rules.rule_name,
+        rules.min_wave_height_m,
+        rules.max_wave_height_m,
+        rules.min_period_s,
+        rules.max_wind_speed_ms,
+        rules.allowed_wind_classes,
+        rules.wave_weight,
+        rules.period_weight,
+        rules.wind_weight,
+        rules.surfable_score_threshold,
+        rules.min_sun_elevation_degrees,
+        {{ solar_elevation_degrees(
+            'conditions.condition_hour_utc', 'spot.latitude', 'spot.longitude'
+        ) }} as sun_elevation_degrees,
+        {{ wind_class(
+            'conditions.wind_direction_degrees',
+            'conditions.wind_speed_ms',
+            'spot.offshore_from_degrees',
+            'spot.offshore_to_degrees',
+            'spot.onshore_from_degrees',
+            'spot.onshore_to_degrees',
+            'rules.calm_wind_speed_ms'
+        ) }} as wind_class
+    from conditions
+    inner join {{ ref('dim_spot') }} as spot
+        on conditions.spot_id = spot.spot_id
+    cross join {{ ref('surfability_rules') }} as rules
 ),
 
 scored as (
     select
-        classified.spot_id,
-        classified.condition_hour_utc,
-        classified.wave_height_m,
-        classified.wave_period_s,
-        classified.water_level_m,
-        classified.water_temperature_c,
-        classified.wind_speed_ms,
-        classified.wind_direction_degrees,
-        classified.wind_gust_ms,
-        classified.air_temperature_c,
-        classified.has_gap,
-        classified.shore_normal_degrees,
-        classified.is_offshore,
-        classified.wind_class,
-        rules.rule_name,
-        rules.surfable_score_threshold,
+        *,
         {{ surfability_score(
             'wave_height_m',
             'wave_period_s',
             'wind_speed_ms',
             'wind_class',
-            'rules'
+            'classified'
         ) }} as surfability_score
     from classified
-    cross join {{ ref('surfability_rules') }} as rules
 )
 
 select
@@ -68,16 +76,20 @@ select
     condition_hour_utc,
     wave_height_m,
     wave_period_s,
-    water_level_m,
     water_temperature_c,
     wind_speed_ms,
     wind_direction_degrees,
     wind_gust_ms,
     air_temperature_c,
+    wind_station_count,
     has_gap,
     rule_name,
-    is_offshore,
     wind_class,
     surfability_score,
-    surfability_score >= surfable_score_threshold and not has_gap as is_surfable
+    sun_elevation_degrees,
+    wind_class = 'offshore' as is_offshore,
+    sun_elevation_degrees >= min_sun_elevation_degrees as is_daylight,
+    surfability_score >= surfable_score_threshold
+    and not has_gap
+    and sun_elevation_degrees >= min_sun_elevation_degrees as is_surfable
 from scored

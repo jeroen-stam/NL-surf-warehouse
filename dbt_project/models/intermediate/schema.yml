@@ -1,23 +1,50 @@
 version: 2
 
 models:
-  - name: int_station_spot_map
-    description: Explicit spot-to-wave-station and spot-to-wind-station mapping from the reviewed spot seed.
+  - name: int_spot_wind_station_weights
+    description: >
+      Inverse-distance weights (1/d, normalised per spot) for the coastal KNMI
+      stations assigned to each spot in the spot_wind_stations seed. Distances
+      are great-circle (haversine) kilometres between seeded coordinates.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [spot_id, wind_station_id]
     columns:
       - name: spot_id
-        description: Stable illustrative or verified surf spot identifier.
+        description: Spot identifier.
         tests:
           - not_null
-          - unique
-      - name: wave_station_id
-        description: Configured RWS station identifier; fixture-only values are synthetic and TODO_VERIFY values are unresolved.
+          - relationships:
+              arguments:
+                to: ref('dim_spot')
+                field: spot_id
       - name: wind_station_id
-        description: Configured KNMI station identifier; fixture-only values are synthetic and TODO_VERIFY values are unresolved.
+        description: KNMI station number.
+        tests: [not_null]
+      - name: distance_km
+        description: Great-circle distance from spot to station in kilometres.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0.1
+                max_value: 100
+      - name: idw_weight
+        description: Share of this station in the spot's interpolated wind; sums to 1 per spot.
+        tests: [not_null]
   - name: int_conditions_hourly
-    description: Hourly spot observations aligned on configured stations, retaining hours with either source missing.
+    description: >
+      Hourly spot observations: RWS waves from the spot's wave station and
+      KNMI wind interpolated over the spot's wind stations. Hours with either
+      source missing are retained and flagged.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [spot_id, condition_hour_utc]
     columns:
       - name: spot_id
-        description: Spot identifier from the explicit station map.
+        description: Spot identifier.
         tests:
           - not_null
           - relationships:
@@ -25,24 +52,25 @@ models:
                 to: ref('dim_spot')
                 field: spot_id
       - name: condition_hour_utc
-        description: UTC hour bucket for the condition record.
+        description: Start of the UTC hour this record describes.
         tests: [not_null]
       - name: wave_height_m
-        description: Hourly significant wave height in metres.
+        description: Hourly mean significant wave height (Hm0) in metres.
       - name: wave_period_s
-        description: Hourly wave period in seconds.
-      - name: water_level_m
-        description: Hourly water level in source metres.
+        description: Hourly mean significant wave period (T1/3) in seconds.
       - name: water_temperature_c
-        description: Hourly water temperature in degrees Celsius.
+        description: Hourly mean water temperature in degrees Celsius.
       - name: wind_speed_ms
-        description: Hourly mean wind speed in metres per second.
+        description: IDW-weighted hourly mean wind speed in metres per second.
       - name: wind_direction_degrees
-        description: Hourly wind-from direction in degrees.
+        description: IDW-weighted circular mean wind-from direction in degrees; NULL when calm or variable at all stations.
       - name: wind_gust_ms
-        description: Hourly maximum gust in metres per second.
+        description: IDW-weighted hourly maximum gust in metres per second.
       - name: air_temperature_c
-        description: Hourly mean air temperature in degrees Celsius.
+        description: IDW-weighted air temperature, re-normalised over stations that measure it.
+      - name: wind_station_count
+        description: Number of wind stations that reported for this hour.
+        tests: [not_null]
       - name: has_gap
-        description: True when either wave or wind observations are absent for this spot-hour.
+        description: True when wave or wind observations are absent for this spot-hour.
         tests: [not_null]

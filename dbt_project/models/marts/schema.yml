@@ -2,25 +2,39 @@ version: 2
 
 models:
   - name: dim_spot
-    description: Spot dimension with verified station assignments and seaward shore normal; unverified geometry is NULL.
+    description: Surf spots with location, owner-supplied wind sectors, and their RWS wave station.
     columns:
       - name: spot_id
         description: Stable spot identifier.
         tests: [not_null, unique]
       - name: spot_name
-        description: Display name; seed values are explicitly illustrative.
+        description: Display name.
         tests: [not_null]
       - name: coast_section
-        description: Coast section label; illustrative until reviewed.
+        description: Coast section label.
+        tests: [not_null]
+      - name: latitude
+        description: Spot latitude (WGS84), used for wind-station distances.
+        tests: [not_null]
+      - name: longitude
+        description: Spot longitude (WGS84), used for wind-station distances.
         tests: [not_null]
       - name: shore_normal_degrees
-        description: Seaward-facing direction clockwise from true north; fixture-only value is synthetic and TODO_VERIFY values become NULL.
+        description: Seaward-facing direction clockwise from true north; documentation for the onshore sector.
+      - name: offshore_from_degrees
+        description: Start of the clockwise offshore wind sector, from local surf knowledge (includes harbour shelter).
+        tests: [not_null]
+      - name: offshore_to_degrees
+        description: End of the clockwise offshore wind sector.
+        tests: [not_null]
+      - name: onshore_from_degrees
+        description: Start of the clockwise onshore wind sector (shore normal +/- 45 degrees).
+        tests: [not_null]
+      - name: onshore_to_degrees
+        description: End of the clockwise onshore wind sector.
+        tests: [not_null]
       - name: wave_station_id
-        description: Configured Rijkswaterstaat station identifier.
-      - name: wind_station_id
-        description: Configured KNMI station identifier.
-      - name: is_illustrative
-        description: True while the row is a non-operational example.
+        description: RWS location code of the wave station used for this spot.
         tests: [not_null]
   - name: fct_surf_conditions
     description: >
@@ -30,8 +44,8 @@ models:
       1), and wind fit (1 - wind speed/configured maximum, floored at 0), each
       multiplied by the seeded component weight and scaled to 100. Score is 0
       when a seeded threshold or allowed wind class fails; is_surfable
-      additionally requires the seeded score threshold and both source
-      observations.
+      additionally requires the seeded score threshold, both source
+      observations, and daylight (sun above the seeded minimum elevation).
     columns:
       - name: spot_id
         description: Spot key.
@@ -53,8 +67,6 @@ models:
                 max_value: 100
       - name: wave_period_s
         description: Wave period in seconds.
-      - name: water_level_m
-        description: Water level in metres.
       - name: water_temperature_c
         description: Water temperature in degrees Celsius.
       - name: wind_speed_ms
@@ -75,14 +87,19 @@ models:
         description: Maximum wind gust in metres per second.
       - name: air_temperature_c
         description: Air temperature in degrees Celsius.
+      - name: wind_station_count
+        description: Number of KNMI stations that contributed to the interpolated wind.
+        tests: [not_null]
       - name: is_offshore
-        description: True when wind-from direction is within 45 degrees of the landward direction.
+        description: True when wind_class is offshore.
       - name: wind_class
-        description: Wind relation to shore, one of offshore, cross, or onshore.
+        description: >
+          calm below the seeded calm speed; otherwise offshore or onshore when
+          the direction falls in the spot's seeded sector, else cross.
         tests:
           - accepted_values:
               arguments:
-                values: ['offshore', 'cross', 'onshore']
+                values: ['offshore', 'cross', 'onshore', 'calm']
       - name: surfability_score
         description: Seed-driven weighted score from 0 to 100, forced to 0 when a rule condition fails.
         tests:
@@ -90,8 +107,19 @@ models:
               arguments:
                 min_value: 0
                 max_value: 100
+      - name: sun_elevation_degrees
+        description: Approximate solar elevation at the middle of the hour at the spot (NOAA equations).
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: -90
+                max_value: 90
+      - name: is_daylight
+        description: True when the sun is at or above the seeded minimum elevation (civil twilight, -6 degrees).
+        tests: [not_null]
       - name: is_surfable
-        description: True when the score meets the seeded score threshold and no source gap exists.
+        description: True when the score meets the seeded threshold, no source gap exists, and it is daylight.
         tests: [not_null]
       - name: has_gap
         description: True when either source was unavailable for this hour.
@@ -100,7 +128,7 @@ models:
         description: Name of the seeded rule row used to compute this score.
         tests: [not_null]
   - name: mart_spot_monthly
-    description: Monthly count and share of surfable measured hours per spot, based on the hourly fact.
+    description: Monthly count and share of surfable daylight hours per spot, based on the hourly fact.
     columns:
       - name: spot_id
         description: Spot key.
@@ -116,10 +144,13 @@ models:
       - name: hours_measured
         description: Number of fact hours in the month.
         tests: [not_null]
-      - name: hours_surfable
-        description: Number of hours marked surfable.
+      - name: daylight_hours
+        description: Number of fact hours in daylight.
         tests: [not_null]
-      - name: pct_surfable
-        description: Surfable hours divided by measured hours, expressed as a percentage.
+      - name: hours_surfable
+        description: Number of hours marked surfable (daylight only).
+        tests: [not_null]
+      - name: pct_daylight_surfable
+        description: Surfable hours divided by daylight hours, expressed as a percentage.
       - name: avg_wave_height_when_surfable_m
         description: Average wave height in metres for surfable hours.

@@ -1,0 +1,63 @@
+# Opmerking: door stationsverplaatsingen en veranderingen in waarneemmethodieken zijn deze tijdreeksen van uurwaarden mogelijk inhomogeen! Dat betekent dat deze reeks van gemeten waarden niet geschikt is voor trendanalyse. Voor studies naar klimaatverandering verwijzen we naar de gehomogeniseerde dagreeksen <http://www.knmi.nl/nederland-nu/klimatologie/daggegevens> of de Centraal Nederland Temperatuur <http://www.knmi.nl/kennis-en-datacentrum/achtergrond/centraal-nederland-temperatuur-cnt>.
+# 
+# SOURCE: ROYAL NETHERLANDS METEOROLOGICAL INSTITUTE (KNMI)
+# Comment: These time series are inhomogeneous because of station relocations and changes in observation techniques. As a result these series are not suitable for trend analysis. For climate change studies we refer to the homogenized series of daily data <http://www.knmi.nl/nederland-nu/klimatologie/daggegevens> or the Central Netherlands Temperature <http://www.knmi.nl/kennis-en-datacentrum/achtergrond/centraal-nederland-temperatuur-cnt>.
+# 
+# STN         LON(east)   LAT(north)  ALT(m)      NAME
+# 330         4.122       51.992      11.90       Hoek van Holland
+# 225         4.555       52.463      4.40        IJmuiden    
+# YYYYMMDD  : datum (YYYY=jaar;MM=maand;DD=dag)
+# HH        : tijd (HH=uur; UT.12 UT=13 MET; 14 MEZT. Uurvak 05 loopt van 04.00 UT tot 5.00 UT
+# DD        : Windrichting (in graden) gemiddeld over de laatste 10 minuten van het afgelopen uur (360=noord; 90=oost; 180=zuid; 270=west; 0=windstil 990=veranderlijk. Zie http://www.knmi.nl/kennis-en-datacentrum/achtergrond/klimatologische-brochures-en-boeken / Mean wind direction (in degrees) during the 10-minute period preceding the time of observation (360=north; 90=east; 180=south; 270=west; 0=calm 990=variable)
+# FH        : Uurgemiddelde windsnelheid (in 0.1 m/s). Zie http://www.knmi.nl/kennis-en-datacentrum/achtergrond/klimatologische-brochures-en-boeken / Hourly mean wind speed (in 0.1 m/s)
+# FX        : Hoogste windstoot (in 0.1 m/s) over het afgelopen uurvak / Maximum wind gust (in 0.1 m/s) during the hourly division
+# T         : Temperatuur (in 0.1 graden Celsius) op 1.50 m hoogte tijdens de waarneming / Temperature (in 0.1 degrees Celsius) at 1.50 m at the time of observation
+# STN,YYYYMMDD,HH,   DD,   FH,   FX,    T
+  225,20261214,    1,  260,   70,  100,     
+  225,20261214,    2,  260,   70,   90,     
+  225,20261214,    3,  260,   70,   90,     
+  225,20261214,    4,  240,   60,   70,     
+  225,20261214,    5,  230,   60,   70,     
+  225,20261214,    6,  220,   60,   70,     
+  225,20261214,    7,  210,   70,   80,     
+  225,20261214,    8,  210,   80,  100,     
+  225,20261214,    9,  220,  100,  120,     
+  225,20261214,   10,  210,   90,  110,     
+  225,20261214,   11,  220,  100,  110,     
+  225,20261214,   12,  220,  100,  120,     
+  225,20261214,   13,  220,   90,  110,     
+  225,20261214,   14,  210,   90,  110,     
+  225,20261214,   15,  210,  100,  110,     
+  225,20261214,   16,  220,   90,  110,     
+  225,20261214,   17,  220,   90,  100,     
+  225,20261214,   18,  220,   90,  100,     
+  225,20261214,   19,  220,   80,  100,     
+  225,20261214,   20,  230,   80,   90,     
+  225,20261214,   21,  230,   90,  100,     
+  225,20261214,   22,  230,   90,  110,     
+  225,20261214,   23,  220,   80,  100,     
+  225,20261214,   24,  230,   80,  100,     
+  330,20261214,    1,  260,   70,  100,   87
+  330,20261214,    2,  270,   70,   90,   86
+  330,20261214,    3,  260,   60,   90,   84
+  330,20261214,    4,  250,   50,   80,   90
+  330,20261214,    5,  220,   60,   80,   88
+  330,20261214,    6,  220,   70,   90,   85
+  330,20261214,    7,  220,   70,  110,   84
+  330,20261214,    8,  210,   70,  100,   80
+  330,20261214,    9,  220,   60,  110,   83
+  330,20261214,   10,  220,   80,  110,   87
+  330,20261214,   11,  220,   80,  100,   90
+  330,20261214,   12,  220,   90,  120,   92
+  330,20261214,   13,  220,   90,  120,   93
+  330,20261214,   14,  220,   80,  110,   95
+  330,20261214,   15,  220,   90,  120,  100
+  330,20261214,   16,  220,   80,  120,  100
+  330,20261214,   17,  220,  100,  130,  102
+  330,20261214,   18,  220,   90,  120,  101
+  330,20261214,   19,  220,   70,  110,  102
+  330,20261214,   20,  230,   60,  100,   98
+  330,20261214,   21,  240,   80,  110,  103
+  330,20261214,   22,  240,   80,  130,  104
+  330,20261214,   23,  240,   90,  130,  104
+  330,20261214,   24,  220,   80,  130,  105

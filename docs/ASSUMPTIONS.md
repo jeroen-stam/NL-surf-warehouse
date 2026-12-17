@@ -1,31 +1,48 @@
 # Assumptions
 
-* A surf condition record has an hourly UTC timestamp. Naive source timestamps
-  are interpreted as Europe/Amsterdam local time before conversion to UTC.
-* Hourly wave values are averaged per station, hour, and quantity; wind fields
-  are averaged per station and hour. Source quality flags remain available in
-  raw data but have not yet been mapped to a common quality policy.
-* The committed fixture identifiers and values are synthetic examples only;
-  they do not represent real monitoring stations or validated measurements.
-  The first seed spot maps to these synthetic fixture identifiers and uses a
-  synthetic shore normal so the sample data exercises the complete dbt path.
-  Replace these fixture-only values before any real-world use.
-* KNMI Open Data is file-based and uses an Authorization header. The API base
-  and file-list/download URL shapes were checked against the official
-  documentation. The appropriate dataset, version, file encoding, station
-  mapping, and variable mapping still require verification.
-* The KNMI adapter currently accepts CSV files only. A non-CSV product is
-  rejected explicitly until a format-specific parser is implemented.
-  Live ingestion requires verified source columns and canonical units (m/s,
-  degrees, and degC); a different source unit needs an explicit conversion.
-* The `rws-waterinfo` package documents seven-field list requests and a
-  `get_data` function. Source parameter codes and the precise returned-column
-  set must be checked against the selected data series. Live ingestion rejects
-  unconfigured quantities, locations, and returned unit codes.
-* Spot geometry, coast section, and station relationships are intentionally
-  unresolved in the seeds. Illustrative spot names are not claims about
-  station coverage.
-* Surfability scores are an explicit starter heuristic, not a validated
-  forecast or safety assessment.
-* CI does not call either source API. Python dependencies and dbt packages
-  must be available to the CI runner; fixture execution itself is offline.
+## Time
+
+* Facts are hourly, keyed on the **start** of the UTC hour.
+* RWS timestamps carry an explicit offset (`+01:00`) and 10-minute values
+  are averaged into the hour that contains them.
+* KNMI `HH` marks the end of the hourly interval in UT; staging subtracts one
+  hour. Naive timestamps (only from untyped sources) are read as
+  Europe/Amsterdam local time.
+
+## Waves (RWS)
+
+* Hollandse Kust Zuid platform Alpha is the only active RWS wave station
+  between Hoek van Holland and IJmuiden (checked 2026-12-17); Zandmotor,
+  Meetpost Noordwijk, and Noordwijk 2 km returned no recent data. Both spots
+  use Alpha, ~14 km offshore, so nearshore effects (sandbanks, harbour
+  refraction, tide) are not captured.
+* Wave height is Hm0 in the 30-500 mHz band (`F003-050`); period is T1/3,
+  which reads ~1.5 s higher than Tm02 and is closer to how surfers quote
+  period. Neither is peak period (Tp).
+* Values are stored raw in source units and converted in staging (cm to m).
+* Only RWS quality code 0 is used; code 99 rows (e.g. 999.99 m) are flagged
+  both by the quality filter and by per-quantity physical bounds.
+* Most RWS observations are `Ongecontroleerd` (not yet validated) at load
+  time; a re-load of the same range picks up later corrections.
+
+## Wind (KNMI)
+
+* Spot wind is an inverse-distance interpolation of Hoek van Holland (330)
+  and IJmuiden (225); see ADR 0005. IJmuiden has no thermometer, so air
+  temperature effectively comes from 330.
+* Calm (DD=0) and variable (DD=990) hours have no direction; below the
+  seeded calm speed the wind class is `calm` regardless.
+
+## Spots and scoring
+
+* Offshore sectors are local knowledge from the owner: Scheveningen Noord
+  NE-SW (harbour mole shelters SW), Katwijk NE-S. Onshore is shore normal
+  +/- 45 degrees; shore normals were measured from coastline coordinates.
+* Onshore sectors were confirmed as roughly right by the owner (2026-12-17).
+* `is_surfable` requires daylight: solar elevation at the middle of the hour
+  at or above -6 degrees (civil twilight, i.e. first light), from the NOAA
+  solar position equations. The score itself ignores daylight so conditions
+  remain visible at night.
+* The surfability score is a starter heuristic (`starter_v1`), not a
+  forecast or safety assessment. It does not yet account for tide or swell
+  direction.
