@@ -40,7 +40,8 @@
   their full 45-degree buckets (SW = 202.5-247.5), so Scheveningen is
   offshore from 22.5 to 247.5 and Katwijk from 22.5 to 202.5.
 * Onshore is shore normal +/- 45 degrees; other wind from the sea side
-  (45-90 degrees off the normal) is `side_onshore`, which is not surfable.
+  (45-90 degrees off the normal) is `side_onshore`. For scoring both
+  side-onshore and along-shore wind are side_light or side_hard by speed.
   Shore normals were measured from coastline coordinates.
 * Validation against real sessions is logged in `docs/VALIDATION.md`.
 * Onshore sectors were confirmed as roughly right by the owner (2026-12-17).
@@ -48,6 +49,7 @@
   at or above -6 degrees (civil twilight, i.e. first light), from the NOAA
   solar position equations. The score itself ignores daylight so conditions
   remain visible at night.
-* The surfability score is a starter heuristic (`starter_v1`), not a
-  forecast or safety assessment. It does not yet account for tide or swell
-  direction.
+* The surfability score follows the nl-surf-forecast app (ADR 0006): 0-5,
+  surfable from 3. Tide, current and the long-period penalty are not yet
+  included. Hm0 is measured ~14 km offshore and may overstate nearshore
+  wave height.

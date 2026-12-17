@@ -1,0 +1,16 @@
+rule_name,wind_category,period_tier,quality_score
+forecast_app_v1,offshore,long,5
+forecast_app_v1,offshore,mid,4
+forecast_app_v1,offshore,short,3
+forecast_app_v1,side_light,long,4.5
+forecast_app_v1,side_light,mid,4
+forecast_app_v1,side_light,short,2.5
+forecast_app_v1,onshore_light,long,4
+forecast_app_v1,onshore_light,mid,4
+forecast_app_v1,onshore_light,short,2
+forecast_app_v1,side_hard,long,3
+forecast_app_v1,side_hard,mid,3
+forecast_app_v1,side_hard,short,1
+forecast_app_v1,onshore_hard,long,3
+forecast_app_v1,onshore_hard,mid,3
+forecast_app_v1,onshore_hard,short,1

@@ -13,5 +13,10 @@ owner did not visit are tested for wind classification only.
 Interpolated wind that afternoon was 205-235 degrees at 7-8 m/s, with
 Hm0 ~1.5 m and T1/3 ~7 s at platform Alpha.
 
-Open question: whether side-onshore hours should count as surfable (for
-example only below a wind speed) is undecided; `starter_v1` excludes them.
+## 2026-12-17: owner feedback on wind
+
+* Onshore is surfable, just less nice; light side-shore is still nice.
+* Scoring replaced by the forecast app's model (ADR 0006). On 12 Dec,
+  Scheveningen Noord scores 4-5 (offshore) and Katwijk 3-4 (side_hard with
+  big waves), both surfable; Katwijk remains unobserved.
+* Reference cases from the app's tests are locked in as a dbt unit test.

@@ -81,41 +81,91 @@ seeds:
                 to: ref('wind_stations')
                 field: wind_station_id
   - name: surfability_rules
-    description: Starter score thresholds, allowed wind classes, component weights, and surfable cutoff; to be tuned against surf sessions.
+    description: >
+      Scoring thresholds and weights, ported from the nl-surf-forecast app
+      (src/scoring/surfability.py) so both projects rate conditions alike.
     columns:
       - name: rule_name
         description: Identifier of the scoring rule set.
         tests: [not_null, unique]
-      - name: min_wave_height_m
-        description: Minimum permitted wave height in metres.
+      - name: flat_wave_height_m
+        description: Below this Hm0 it is flat (score 0).
         tests: [not_null]
-      - name: max_wave_height_m
-        description: Maximum permitted wave height in metres.
+      - name: good_wave_height_m
+        description: From this Hm0 the height tier is good.
         tests: [not_null]
-      - name: min_period_s
-        description: Minimum permitted significant period (T1/3) in seconds.
+      - name: big_wave_height_m
+        description: From this Hm0 the height tier is big.
         tests: [not_null]
-      - name: max_wind_speed_ms
-        description: Maximum permitted wind speed in metres per second.
+      - name: soft_height_score
+        description: Height score for the soft tier.
+        tests: [not_null]
+      - name: good_height_score
+        description: Height score for the good tier.
+        tests: [not_null]
+      - name: big_height_score
+        description: Height score for the big tier.
+        tests: [not_null]
+      - name: short_period_s
+        description: Below this period the tier is short (wind-swell-like).
+        tests: [not_null]
+      - name: long_period_s
+        description: From this period the tier is long (organised swell).
         tests: [not_null]
       - name: calm_wind_speed_ms
         description: Below this wind speed the wind class is calm regardless of direction.
         tests: [not_null]
-      - name: allowed_wind_classes
-        description: Pipe-delimited wind classes eligible for a nonzero score.
+      - name: light_wind_speed_ms
+        description: Below this speed side/onshore wind counts as light (20 km/h in the app).
         tests: [not_null]
-      - name: wave_weight
-        description: Wave-fit weight; all three component weights should sum to 1.
+      - name: wind_period_weight
+        description: Weight of the wind x period quality score; sums to 1 with wave_height_weight.
         tests: [not_null]
-      - name: period_weight
-        description: Period-fit weight; all three component weights should sum to 1.
-        tests: [not_null]
-      - name: wind_weight
-        description: Wind-fit weight; all three component weights should sum to 1.
+      - name: wave_height_weight
+        description: Weight of the height score.
         tests: [not_null]
       - name: surfable_score_threshold
-        description: Minimum weighted score from 0 to 100 for is_surfable.
+        description: Minimum score (1-5) for is_surfable.
         tests: [not_null]
       - name: min_sun_elevation_degrees
         description: Minimum solar elevation for an hour to count as daylight; -6 is civil twilight (first light).
         tests: [not_null]
+  - name: wind_period_quality
+    description: >
+      Quality score per wind category and period tier. Offshore and onshore
+      rows match the forecast app; side_light and side_hard are a warehouse
+      extension (side-shore is nice in light wind, so it sits between
+      offshore and onshore_light; side_hard equals onshore_hard).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [rule_name, wind_category, period_tier]
+    columns:
+      - name: rule_name
+        description: Rule set this row belongs to.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('surfability_rules')
+                field: rule_name
+      - name: wind_category
+        description: Scoring wind category.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['offshore', 'side_light', 'side_hard', 'onshore_light', 'onshore_hard']
+      - name: period_tier
+        description: short, mid, or long.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['short', 'mid', 'long']
+      - name: quality_score
+        description: Quality score from 1 to 5.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+                max_value: 5
