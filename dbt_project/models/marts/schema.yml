@@ -20,7 +20,8 @@ models:
         description: Spot longitude (WGS84), used for wind-station distances.
         tests: [not_null]
       - name: shore_normal_degrees
-        description: Seaward-facing direction clockwise from true north; documentation for the onshore sector.
+        description: Seaward-facing direction clockwise from true north; centre of the onshore sector and boundary for side_onshore.
+        tests: [not_null]
       - name: offshore_from_degrees
         description: Start of the clockwise offshore wind sector, from local surf knowledge (includes harbour shelter).
         tests: [not_null]
@@ -95,11 +96,13 @@ models:
       - name: wind_class
         description: >
           calm below the seeded calm speed; otherwise offshore or onshore when
-          the direction falls in the spot's seeded sector, else cross.
+          the direction falls in the spot's seeded sector; side_onshore for
+          other wind from the sea side (within 90 degrees of the shore
+          normal); else cross (roughly along the coast).
         tests:
           - accepted_values:
               arguments:
-                values: ['offshore', 'cross', 'onshore', 'calm']
+                values: ['offshore', 'cross', 'side_onshore', 'onshore', 'calm']
       - name: surfability_score
         description: Seed-driven weighted score from 0 to 100, forced to 0 when a rule condition fails.
         tests:

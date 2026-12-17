@@ -1,3 +1,3 @@
 spot_id,spot_name,coast_section,latitude,longitude,shore_normal_degrees,offshore_from_degrees,offshore_to_degrees,onshore_from_degrees,onshore_to_degrees,wave_station_id
-scheveningen_noord,Scheveningen Noord,Zuid-Hollandse kust,52.1065,4.2705,310,45,225,265,355,hollandsekust.zuid.alpha
-katwijk,Katwijk aan Zee,Zuid-Hollandse kust,52.2040,4.3940,298,45,180,253,343,hollandsekust.zuid.alpha
+scheveningen_noord,Scheveningen Noord,Zuid-Hollandse kust,52.1065,4.2705,310,22.5,247.5,265,355,hollandsekust.zuid.alpha
+katwijk,Katwijk aan Zee,Zuid-Hollandse kust,52.2040,4.3940,298,22.5,202.5,253,343,hollandsekust.zuid.alpha

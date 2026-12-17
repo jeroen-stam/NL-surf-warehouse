@@ -1,0 +1,44 @@
+version: 2
+
+unit_tests:
+  - name: fct_surf_conditions_matches_saturday_12_dec_2026
+    description: >
+      Ground truth from a session on Saturday 12 Dec 2026: the afternoon was
+      good at Scheveningen Noord in SW wind (sheltered by the harbour mole),
+      while Katwijk was side-onshore. Inputs are the observed hourly values at
+      13:00 and 15:00 local time (12:00 and 14:00 UTC), plus the same 13:00
+      conditions after dark to check the daylight rule.
+    model: fct_surf_conditions
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_conditions_hourly')
+        format: csv
+        rows: |
+          spot_id,condition_hour_utc,wave_height_m,wave_period_s,water_temperature_c,wind_speed_ms,wind_direction_degrees,wind_gust_ms,air_temperature_c,wind_station_count,has_gap
+          scheveningen_noord,2026-12-12 12:00:00,1.50,7.3,10.5,7.3,228,11.0,9.0,2,false
+          scheveningen_noord,2026-12-12 14:00:00,1.58,6.8,10.5,6.8,210,9.5,9.0,2,false
+          scheveningen_noord,2026-12-12 21:00:00,1.50,7.3,10.5,7.3,228,11.0,9.0,2,false
+          katwijk,2026-12-12 12:00:00,1.50,7.3,10.5,7.5,235,11.0,9.0,2,false
+          katwijk,2026-12-12 14:00:00,1.58,6.8,10.5,7.5,220,10.0,9.0,2,false
+      - input: ref('dim_spot')
+        format: csv
+        rows: |
+          spot_id,spot_name,coast_section,latitude,longitude,shore_normal_degrees,offshore_from_degrees,offshore_to_degrees,onshore_from_degrees,onshore_to_degrees,wave_station_id
+          scheveningen_noord,Scheveningen Noord,Zuid-Hollandse kust,52.1065,4.2705,310,22.5,247.5,265,355,hollandsekust.zuid.alpha
+          katwijk,Katwijk aan Zee,Zuid-Hollandse kust,52.2040,4.3940,298,22.5,202.5,253,343,hollandsekust.zuid.alpha
+      - input: ref('surfability_rules')
+        format: csv
+        rows: |
+          rule_name,min_wave_height_m,max_wave_height_m,min_period_s,max_wind_speed_ms,calm_wind_speed_ms,allowed_wind_classes,wave_weight,period_weight,wind_weight,surfable_score_threshold,min_sun_elevation_degrees
+          starter_v1,0.5,2.5,6,12,1.5,offshore|cross|calm,0.5,0.3,0.2,55,-6
+    expect:
+      format: csv
+      rows: |
+        spot_id,condition_hour_utc,wind_class,is_daylight,is_surfable
+        scheveningen_noord,2026-12-12 12:00:00,offshore,true,true
+        scheveningen_noord,2026-12-12 14:00:00,offshore,true,true
+        scheveningen_noord,2026-12-12 21:00:00,offshore,false,false
+        katwijk,2026-12-12 12:00:00,side_onshore,true,false
+        katwijk,2026-12-12 14:00:00,side_onshore,true,false

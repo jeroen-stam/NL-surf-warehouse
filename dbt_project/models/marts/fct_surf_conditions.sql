@@ -50,6 +50,7 @@ classified as (
             'spot.offshore_to_degrees',
             'spot.onshore_from_degrees',
             'spot.onshore_to_degrees',
+            'spot.shore_normal_degrees',
             'rules.calm_wind_speed_ms'
         ) }} as wind_class
     from conditions
