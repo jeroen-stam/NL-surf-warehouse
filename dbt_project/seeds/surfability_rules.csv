@@ -1,2 +1,2 @@
-rule_name,min_wave_height_m,max_wave_height_m,min_period_s,max_wind_speed_ms,calm_wind_speed_ms,allowed_wind_classes,wave_weight,period_weight,wind_weight,surfable_score_threshold,min_sun_elevation_degrees
-starter_v1,0.5,2.5,6,12,1.5,offshore|cross|calm,0.5,0.3,0.2,55,-6
+rule_name,flat_wave_height_m,good_wave_height_m,big_wave_height_m,soft_height_score,good_height_score,big_height_score,short_period_s,long_period_s,calm_wind_speed_ms,light_wind_speed_ms,wind_period_weight,wave_height_weight,surfable_score_threshold,min_sun_elevation_degrees
+forecast_app_v1,0.5,0.7,1.5,1,4,5,6,7,1.5,5.56,0.6,0.4,3,-6

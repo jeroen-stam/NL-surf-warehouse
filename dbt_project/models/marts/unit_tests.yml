@@ -1,0 +1,131 @@
+version: 2
+
+# Shared mock inputs (YAML anchors) so each test only states its own rows.
+x-spots: &spots
+  input: ref('dim_spot')
+  format: csv
+  rows: |
+    spot_id,spot_name,coast_section,latitude,longitude,shore_normal_degrees,offshore_from_degrees,offshore_to_degrees,onshore_from_degrees,onshore_to_degrees,wave_station_id
+    scheveningen_noord,Scheveningen Noord,Zuid-Hollandse kust,52.1047,4.2613,315,45,255,270,360,hollandsekust.zuid.alpha
+    katwijk,Katwijk aan Zee,Zuid-Hollandse kust,52.2065,4.3895,301,31,211,256,346,hollandsekust.zuid.alpha
+
+x-rules: &rules
+  input: ref('surfability_rules')
+  format: csv
+  rows: |
+    rule_name,flat_wave_height_m,good_wave_height_m,big_wave_height_m,soft_height_score,good_height_score,big_height_score,short_period_s,long_period_s,calm_wind_speed_ms,light_wind_speed_ms,wind_period_weight,wave_height_weight,surfable_score_threshold,min_sun_elevation_degrees
+    forecast_app_v1,0.5,0.7,1.5,1,4,5,6,7,1.5,5.56,0.6,0.4,3,-6
+
+x-quality: &quality
+  input: ref('wind_period_quality')
+  format: csv
+  rows: |
+    rule_name,wind_category,period_tier,quality_score
+    forecast_app_v1,offshore,long,5
+    forecast_app_v1,offshore,mid,4
+    forecast_app_v1,offshore,short,3
+    forecast_app_v1,side_light,long,4.5
+    forecast_app_v1,side_light,mid,4
+    forecast_app_v1,side_light,short,2.5
+    forecast_app_v1,onshore_light,long,4
+    forecast_app_v1,onshore_light,mid,4
+    forecast_app_v1,onshore_light,short,2
+    forecast_app_v1,side_hard,long,3
+    forecast_app_v1,side_hard,mid,3
+    forecast_app_v1,side_hard,short,1
+    forecast_app_v1,onshore_hard,long,3
+    forecast_app_v1,onshore_hard,mid,3
+    forecast_app_v1,onshore_hard,short,1
+
+unit_tests:
+  - name: fct_surf_conditions_matches_scheveningen_session_12_dec_2026
+    description: >
+      Observed session on Saturday 12 Dec 2026: the afternoon was good at
+      Scheveningen Noord in SW wind (sheltered by the harbour mole). Inputs
+      are the observed hourly values at 13:00 and 15:00 local time (12:00 and
+      14:00 UTC), plus the same 13:00 conditions after dark to check the
+      daylight rule.
+    model: fct_surf_conditions
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_conditions_hourly')
+        format: csv
+        rows: |
+          spot_id,condition_hour_utc,wave_height_m,wave_period_s,water_temperature_c,wind_speed_ms,wind_direction_degrees,wind_gust_ms,air_temperature_c,wind_station_count,has_gap
+          scheveningen_noord,2026-12-12 12:00:00,1.50,7.3,10.5,7.3,228,11.0,9.0,2,false
+          scheveningen_noord,2026-12-12 14:00:00,1.58,6.8,10.5,6.8,210,9.5,9.0,2,false
+          scheveningen_noord,2026-12-12 21:00:00,1.50,7.3,10.5,7.3,228,11.0,9.0,2,false
+      - *spots
+      - *rules
+      - *quality
+    expect:
+      format: csv
+      rows: |
+        spot_id,condition_hour_utc,wind_class,surfability_score,is_daylight,is_surfable
+        scheveningen_noord,2026-12-12 12:00:00,offshore,5,true,true
+        scheveningen_noord,2026-12-12 14:00:00,offshore,4,true,true
+        scheveningen_noord,2026-12-12 21:00:00,offshore,5,false,false
+
+  - name: fct_surf_conditions_classifies_sw_wind_as_side_onshore_at_katwijk
+    description: >
+      Geometry only, not an observed session: at Katwijk (shore normal 301,
+      offshore sector 31-211) SW wind of 220-235 degrees comes from the sea
+      side at 66-81 degrees off the normal, so it is side_onshore.
+    model: fct_surf_conditions
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_conditions_hourly')
+        format: csv
+        rows: |
+          spot_id,condition_hour_utc,wave_height_m,wave_period_s,water_temperature_c,wind_speed_ms,wind_direction_degrees,wind_gust_ms,air_temperature_c,wind_station_count,has_gap
+          katwijk,2026-12-12 12:00:00,1.50,7.3,10.5,7.5,235,11.0,9.0,2,false
+          katwijk,2026-12-12 14:00:00,1.58,6.8,10.5,7.5,220,10.0,9.0,2,false
+      - *spots
+      - *rules
+      - *quality
+    expect:
+      format: csv
+      rows: |
+        spot_id,condition_hour_utc,wind_class
+        katwijk,2026-12-12 12:00:00,side_onshore
+        katwijk,2026-12-12 14:00:00,side_onshore
+
+  - name: fct_surf_conditions_scores_like_the_forecast_app
+    description: >
+      Reference cases mirroring tests/test_surfability.py in nl-surf-forecast
+      (clean offshore scores high, light onshore does not ruin clean swell,
+      big onshore does not collapse to 1, flat is 0), plus the side-shore
+      extension: light side-shore is still good, hard short side-shore is poor.
+      All at Katwijk, 12:00 UTC on different days.
+    model: fct_surf_conditions
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_conditions_hourly')
+        format: csv
+        rows: |
+          spot_id,condition_hour_utc,wave_height_m,wave_period_s,water_temperature_c,wind_speed_ms,wind_direction_degrees,wind_gust_ms,air_temperature_c,wind_station_count,has_gap
+          katwijk,2026-11-01 12:00:00,1.0,8.0,11.0,6.0,100,8.0,10.0,2,false
+          katwijk,2026-11-02 12:00:00,1.0,7.5,11.0,4.0,298,6.0,10.0,2,false
+          katwijk,2026-11-03 12:00:00,2.0,7.0,11.0,10.0,298,14.0,10.0,2,false
+          katwijk,2026-11-04 12:00:00,0.3,8.0,11.0,2.0,100,3.0,10.0,2,false
+          katwijk,2026-11-05 12:00:00,1.0,6.5,11.0,4.0,230,6.0,10.0,2,false
+          katwijk,2026-11-06 12:00:00,0.6,5.0,11.0,9.0,230,12.0,10.0,2,false
+      - *spots
+      - *rules
+      - *quality
+    expect:
+      format: csv
+      rows: |
+        spot_id,condition_hour_utc,wind_category,surfability_score,is_surfable
+        katwijk,2026-11-01 12:00:00,offshore,5,true
+        katwijk,2026-11-02 12:00:00,onshore_light,4,true
+        katwijk,2026-11-03 12:00:00,onshore_hard,4,true
+        katwijk,2026-11-04 12:00:00,offshore,0,false
+        katwijk,2026-11-05 12:00:00,side_light,4,true
+        katwijk,2026-11-06 12:00:00,side_hard,1,false

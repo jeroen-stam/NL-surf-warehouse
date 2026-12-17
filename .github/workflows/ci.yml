@@ -19,7 +19,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
       - name: Ruff
-        run: ruff check ingestion tests
+        run: ruff check ingestion tests scripts
       - name: SQLFluff
         run: sqlfluff lint --dialect duckdb dbt_project/models dbt_project/macros dbt_project/tests
       - name: Pytest

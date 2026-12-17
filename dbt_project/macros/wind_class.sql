@@ -10,11 +10,18 @@
     )
 {%- endmacro %}
 
+{# Smallest angle in degrees (0-180) between two compass directions. #}
+{% macro compass_angle_between(first_expression, second_expression) -%}
+    abs(mod({{ first_expression }} - {{ second_expression }} + 540, 360) - 180)
+{%- endmacro %}
+
 {#
     Wind relation to a spot, using per-spot sectors from the spots seed
     rather than a single shore normal, so local sheltering (e.g. the
     Scheveningen harbour mole making SW offshore) is expressible.
-    Offshore takes precedence over onshore; anything else is cross.
+    Precedence: calm, offshore sector, onshore sector, then side_onshore
+    for any remaining wind from the sea side (within 90 degrees of the shore
+    normal); anything else blows roughly along the coast and is cross.
 #}
 {% macro wind_class(
     direction_expression,
@@ -23,6 +30,7 @@
     offshore_to,
     onshore_from,
     onshore_to,
+    shore_normal_expression,
     calm_speed_expression
 ) -%}
     case
@@ -33,6 +41,8 @@
             then 'offshore'
         when {{ in_compass_sector(direction_expression, onshore_from, onshore_to) }}
             then 'onshore'
+        when {{ compass_angle_between(direction_expression, shore_normal_expression) }} <= 90
+            then 'side_onshore'
         else 'cross'
     end
 {%- endmacro %}

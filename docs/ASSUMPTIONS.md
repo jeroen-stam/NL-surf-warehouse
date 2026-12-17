@@ -35,14 +35,21 @@
 
 ## Spots and scoring
 
-* Offshore sectors are local knowledge from the owner: Scheveningen Noord
-  NE-SW (harbour mole shelters SW), Katwijk NE-S. Onshore is shore normal
-  +/- 45 degrees; shore normals were measured from coastline coordinates.
+* Wind sectors are derived from OpenStreetMap (ADR 0007): Scheveningen
+  Noord offshore 45-255 (land 45-225 plus harbour-mole shelter to 255),
+  Katwijk offshore 31-211. This matches the owner's description (SW-NE and
+  S-NE).
+* Onshore is shore normal +/- 45 degrees; other wind from the sea side
+  (45-90 degrees off the normal) is `side_onshore`. For scoring both
+  side-onshore and along-shore wind are side_light or side_hard by speed.
+  Shore normals (315 and 301) come from the OSM coastline.
+* Validation against real sessions is logged in `docs/VALIDATION.md`.
 * Onshore sectors were confirmed as roughly right by the owner (2026-12-17).
 * `is_surfable` requires daylight: solar elevation at the middle of the hour
   at or above -6 degrees (civil twilight, i.e. first light), from the NOAA
   solar position equations. The score itself ignores daylight so conditions
   remain visible at night.
-* The surfability score is a starter heuristic (`starter_v1`), not a
-  forecast or safety assessment. It does not yet account for tide or swell
-  direction.
+* The surfability score follows the nl-surf-forecast app (ADR 0006): 0-5,
+  surfable from 3. Tide, current and the long-period penalty are not yet
+  included. Hm0 is measured ~14 km offshore and may overstate nearshore
+  wave height.
