@@ -55,8 +55,8 @@ The database is `warehouse.duckdb` in the repository root; set
   frequency bands that would otherwise duplicate rows, cm units, and the
   999999999 missing-value sentinel (ADR 0004, `docs/ASSUMPTIONS.md`).
 * **Validated against real sessions.** Owner observations are logged in
-  `docs/VALIDATION.md` and locked in as dbt unit tests (e.g. SW wind on
-  12 Dec 2026: offshore at Scheveningen, side-onshore at Katwijk).
+  `docs/VALIDATION.md`; observed sessions are locked in as dbt unit tests
+  (e.g. SW wind on 12 Dec 2026 was offshore and surfable at Scheveningen).
 * **Daylight in SQL.** Solar elevation per spot-hour from the NOAA
   equations in a dbt macro; only hours after first light count as surfable.
 * **Late-arriving data.** KNMI lags ~1-2 days; the incremental fact model
