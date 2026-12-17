@@ -25,7 +25,7 @@ jobs:
       - name: Pytest
         run: pytest
       - name: Fixture ingestion
-        run: python -m ingestion.load_raw --source all --start 2024-01-01 --end 2024-01-02 --fixtures
+        run: python -m ingestion.load_raw --source all --start 2026-12-14 --end 2026-12-14 --fixtures
       - name: Configure local dbt profile
         run: cp dbt_project/profiles.yml.example dbt_project/profiles.yml
       - name: Resolve dbt packages

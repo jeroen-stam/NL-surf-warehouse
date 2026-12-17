@@ -15,13 +15,17 @@ with source_data as (
 flagged as (
     select
         *,
+        -- KNMI reports the END of the hourly interval (HH 1-24 UT); FH and FX
+        -- describe the hour before it. Align on the interval start like RWS buckets.
+        {{ dbt.dateadd('hour', -1, 'observed_at_utc') }} as hour_start_utc,
         {{ convert_timestamp_timezone('observed_at_utc', 'UTC', 'Europe/Amsterdam') }}
             as observed_at_amsterdam,
-        (
+        coalesce(
             wind_speed_ms < 0 or wind_speed_ms > 100
             or wind_gust_ms < 0 or wind_gust_ms > 100
             or wind_direction_degrees < 0 or wind_direction_degrees > 360
-            or air_temperature_c < -100 or air_temperature_c > 70
+            or air_temperature_c < -100 or air_temperature_c > 70,
+            false
         ) as is_impossible_value
     from source_data
 ),
@@ -39,6 +43,7 @@ deduplicated as (
 select
     station_id,
     observed_at_utc,
+    hour_start_utc,
     observed_at_amsterdam,
     wind_speed_ms,
     wind_direction_degrees,

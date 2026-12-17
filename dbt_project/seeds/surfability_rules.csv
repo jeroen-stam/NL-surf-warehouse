@@ -1,2 +1,2 @@
-rule_name,min_wave_height_m,max_wave_height_m,min_period_s,max_wind_speed_ms,allowed_wind_classes,wave_weight,period_weight,wind_weight,surfable_score_threshold
-starter_illustrative,0.5,2.5,6,12,offshore|cross,0.5,0.3,0.2,55
+rule_name,min_wave_height_m,max_wave_height_m,min_period_s,max_wind_speed_ms,calm_wind_speed_ms,allowed_wind_classes,wave_weight,period_weight,wind_weight,surfable_score_threshold,min_sun_elevation_degrees
+starter_v1,0.5,2.5,6,12,1.5,offshore|cross|calm,0.5,0.3,0.2,55,-6

@@ -1,98 +1,86 @@
 # nl-surf-warehouse
 
-An offline-first analytics engineering project for hourly surf conditions on
-the Dutch North Sea coast. The pipeline is designed to combine Rijkswaterstaat
-Waterinfo wave observations and KNMI meteorological observations, then publish
-a surfability score per spot and monthly surfability summaries.
+An analytics engineering project that scores hourly surf conditions at
+**Scheveningen Noord** and **Katwijk aan Zee** from public Rijkswaterstaat
+wave data and KNMI wind observations, using Python ingestion, DuckDB, and dbt.
 
-> **Prototype status:** all real station, location, quantity, dataset, and
-> version identifiers still require owner verification. Seed spot values are
-> illustrative, not operational recommendations. See
-> [docs/TODO_FOR_OWNER.md](docs/TODO_FOR_OWNER.md) before using live ingestion
-> or interpreting scores as real-world conditions.
+> **Status:** live sources are wired up and backfilled from November 2026.
+> The surfability score is a starter heuristic that is being tuned against
+> real sessions; it is not a forecast or safety advice.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    RWS[Rijkswaterstaat Waterinfo] --> ING[Python ingestion]
-    KNMI[KNMI Data Platform] --> ING
-    FIX[Committed offline fixtures] --> ING
-    ING --> RAW[(DuckDB raw schema)]
-    RAW --> STG[dbt staging views]
-    STG --> INT[dbt intermediate models]
-    INT --> MART[dbt marts]
-    MART --> DASH[Dashboard / downstream analytics]
+    RWS[RWS Waterinfo<br/>platform Alpha, 10-min] --> ING[Python ingestion]
+    KNMI[KNMI uurgegevens<br/>Hoek van Holland + IJmuiden] --> ING
+    FIX[Real-source fixtures] --> ING
+    ING --> RAW[(DuckDB raw)]
+    RAW --> STG[staging: units, UTC, quality flags]
+    SEEDS[seeds: spots, sectors,<br/>wind stations, rules] --> INT
+    STG --> INT[intermediate: hourly waves +<br/>IDW-interpolated spot wind]
+    INT --> MART[marts: dim_spot,<br/>fct_surf_conditions, monthly]
 ```
 
 ## Quick start
 
-Requires Python 3.11 or newer and `make`. The commands below use the committed
-fixtures and do not require API keys or source-network access.
+Requires Python 3.11+ and `make`. No API keys are needed.
 
 ```bash
-git clone <repository-url>
-cd nl-surf-warehouse
+git clone https://github.com/jeroen-stam/NL-surf-warehouse.git
+cd NL-surf-warehouse
 make setup
-make all
+make all                                     # lint, tests, fixture load, dbt build
+make ingest START=2026-11-01 END=2026-12-16  # live backfill
+make dbt-build
 ```
 
-The default database is `warehouse.duckdb` in the repository root. Set
-`WAREHOUSE_PATH` to use another local path. For live KNMI ingestion, export
-`KNMI_API_KEY`; source identifiers must first be verified in
-`ingestion/config/stations.yml`.
+The database is `warehouse.duckdb` in the repository root; set
+`WAREHOUSE_PATH` to use another file.
 
-## Data sources and licences
+## Modelling highlights
 
-* [Rijkswaterstaat Waterinfo](https://waterinfo.rws.nl/) provides the
-  wave, water-level, and water-temperature observations used through the
-  [`rws-waterinfo` package](https://pypi.org/project/rws-waterinfo/). Confirm
-  the applicable [Rijkswaterstaat open-data guidance](https://www.rijkswaterstaat.nl/zakelijk/open-data)
-  and attribution requirements before redistributing downloaded data.
-* [KNMI Data Platform](https://dataplatform.knmi.nl/) provides meteorological
-  data through its [Open Data API documentation](https://developer.dataplatform.knmi.nl/open-data-api).
-  The [KNMI FAQ](https://developer.dataplatform.knmi.nl/faq) describes the
-  platform's data-use policy; consult the selected dataset's displayed licence
-  before publishing or redistributing it.
+* **Station selection backed by data.** The RWS catalogue lists many wave
+  stations near these spots, but only Hollandse Kust Zuid platform Alpha
+  still reports; it lies ~14 km from both. Inland KNMI Voorschoten is closer
+  than any coastal station but read 38% lower wind speeds, so it is excluded.
+* **Interpolated spot wind.** Neither spot has a weather station. Wind is an
+  inverse-distance weighted blend of Hoek van Holland and IJmuiden, with a
+  circular mean for direction (ADR 0005).
+* **Local knowledge as data.** Offshore wind sectors per spot live in a
+  seed: the Scheveningen harbour mole makes SW wind offshore there, but not
+  at Katwijk.
+* **Source semantics made explicit.** KNMI hour 1-24 interval-end
+  timestamps in UT, 0.1-unit integers, calm/variable direction codes; RWS
+  frequency bands that would otherwise duplicate rows, cm units, and the
+  999999999 missing-value sentinel (ADR 0004, `docs/ASSUMPTIONS.md`).
+* **Daylight in SQL.** Solar elevation per spot-hour from the NOAA
+  equations in a dbt macro; only hours after first light count as surfable.
+* **Late-arriving data.** KNMI lags ~1-2 days; the incremental fact model
+  reprocesses a 3-day window so hours first loaded with a gap get completed.
 
-The API wrapper contract and KNMI Open Data file endpoints are documented, but
-the project's specific measurements, dataset version, station identifiers,
-formats, and licences must be checked against the selected source products.
+## Data sources
+
+* [Rijkswaterstaat Waterinfo](https://waterinfo.rws.nl/) via the
+  [`rws-waterinfo`](https://pypi.org/project/rws-waterinfo/) package:
+  Hm0, T1/3, and water temperature at `hollandsekust.zuid.alpha`.
+  See [Rijkswaterstaat open data](https://www.rijkswaterstaat.nl/zakelijk/open-data).
+* [KNMI hourly station data](https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens)
+  (uurgegevens): DD, FH, FX, and T at stations 330 and 225.
+  Source: Royal Netherlands Meteorological Institute (KNMI).
 
 ## Project structure
 
-* `ingestion/` — source adapters, common DuckDB/write utilities, and station
-  configuration.
-* `tests/fixtures/` — small, committed raw-format examples for fully offline
-  tests and local development.
-* `dbt_project/` — source declarations, staging/intermediate/mart models,
-  seeds, macros, and data-quality tests.
-* `docs/` — assumptions and architecture decision records.
-
-## Design decisions
-
-* DuckDB is the zero-service local development warehouse; the dbt models use
-  portable SQL patterns and a commented Snowflake profile example.
-* Surfer rule thresholds and weights are a seed so the scoring assumptions are
-  visible and changeable without burying them in model logic.
-* Fixture-driven ingestion provides deterministic tests without source
-  credentials or network calls.
-* Raw tables are replaced idempotently for a source and requested date range,
-  with `_source`, `_loaded_at`, and `_batch_id` lineage columns.
-
-More detail is in [docs/adr/](docs/adr/) and
-[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+* `ingestion/` — source adapters, DuckDB writer, and `config/stations.yml`.
+* `tests/` — pytest suite and real-source fixtures from 2026-12-14.
+* `dbt_project/` — staging, intermediate, and mart models, seeds, macros,
+  and data tests.
+* `docs/` — [assumptions](docs/ASSUMPTIONS.md), [ADRs](docs/adr/), and the
+  [owner checklist](docs/TODO_FOR_OWNER.md).
 
 ## Roadmap
 
-1. Verify station/quantity mappings, KNMI dataset selection, and terms.
-2. Run a small credentialed backfill and validate units, timestamps, and
-   source-specific quality flags.
-3. Tune the explicitly illustrative surfability rules with local domain
-   expertise.
-4. Add a dashboard only after the mappings and score have been validated.
-
-## Dashboard screenshots
-
-_Placeholder: add screenshots after a dashboard has been built and the source
-mappings have been verified._
+1. Tune the surfability rules against logged surf sessions.
+2. Consider tide and swell direction.
+3. Dashboard with screenshots in this README.
+4. Publish dbt docs and enable a scheduled refresh in CI.

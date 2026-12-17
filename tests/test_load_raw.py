@@ -12,17 +12,21 @@ from ingestion.load_raw import load_sources
 def test_fixture_load_is_idempotent(tmp_path: Path) -> None:
     """Repeated loading replaces rather than duplicates the selected raw rows."""
     database = tmp_path / "fixture.duckdb"
-    first = load_sources("all", date(2024, 1, 1), date(2024, 1, 2), True, database)
-    second = load_sources("all", date(2024, 1, 1), date(2024, 1, 2), True, database)
+    day = date(2026, 12, 14)
+    first = load_sources("all", day, day, True, database)
+    second = load_sources("all", day, day, True, database)
 
-    assert first == second == {"rws": 6, "knmi": 3}
+    # RWS: 3 series x 145 samples, minus the six 10-minute samples per series
+    # before 00:00 UTC. KNMI: 2 stations x 24 hours, minus HH=24 (15 Dec 00:00 UTC).
+    assert first == second == {"rws": 417, "knmi": 46}
     connection = get_connection(database)
     try:
         assert (
-            connection.execute("SELECT COUNT(*) FROM raw.rws_waves").fetchone()[0] == 6
+            connection.execute("SELECT COUNT(*) FROM raw.rws_waves").fetchone()[0]
+            == 417
         )
         assert (
-            connection.execute("SELECT COUNT(*) FROM raw.knmi_wind").fetchone()[0] == 3
+            connection.execute("SELECT COUNT(*) FROM raw.knmi_wind").fetchone()[0] == 46
         )
         assert (
             connection.execute(

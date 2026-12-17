@@ -1,4 +1,4 @@
-.PHONY: setup lint format test ingest-fixtures dbt-deps dbt-build docs all
+.PHONY: setup lint format test ingest ingest-fixtures dbt-deps dbt-build docs all
 
 PYTHON ?= python3
 VENV_BIN := .venv/bin
@@ -15,7 +15,7 @@ setup:
 	$(VENV_PYTHON) -m ensurepip --upgrade
 	$(VENV_PYTHON) -m pip install -e ".[dev]"
 	@if [ ! -f $(DBT_PROJECT_DIR)/profiles.yml ]; then cp $(DBT_PROJECT_DIR)/profiles.yml.example $(DBT_PROJECT_DIR)/profiles.yml; fi
-	$(VENV_PYTHON) -m ingestion.load_raw --source all --start 2024-01-01 --end 2024-01-02 --fixtures
+	$(VENV_PYTHON) -m ingestion.load_raw --source all --start 2026-12-14 --end 2026-12-14 --fixtures
 
 lint:
 	$(RUFF) check ingestion tests
@@ -28,8 +28,13 @@ format:
 test:
 	$(PYTEST)
 
+# Live ingestion, e.g. make ingest START=2026-11-01 END=2026-11-30
+ingest:
+	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make ingest START=YYYY-MM-DD END=YYYY-MM-DD"; exit 1; fi
+	$(VENV_PYTHON) -m ingestion.load_raw --source all --start $(START) --end $(END)
+
 ingest-fixtures:
-	$(VENV_PYTHON) -m ingestion.load_raw --source all --start 2024-01-01 --end 2024-01-02 --fixtures
+	$(VENV_PYTHON) -m ingestion.load_raw --source all --start 2026-12-14 --end 2026-12-14 --fixtures
 
 dbt-deps:
 	$(DBT) deps --project-dir $(DBT_PROJECT_DIR) --profiles-dir $(DBT_PROFILE_DIR)

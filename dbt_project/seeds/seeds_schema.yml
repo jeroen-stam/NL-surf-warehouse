@@ -2,28 +2,84 @@ version: 2
 
 seeds:
   - name: spots
-    description: Three clearly illustrative spots; TODO_VERIFY placeholders prevent accidental live station assignments.
+    description: >
+      Surf spots. Offshore sectors come from local surf knowledge (the
+      Scheveningen harbour mole shelters SW wind); onshore sectors are the
+      shore normal +/- 45 degrees. Sectors run clockwise from *_from to *_to.
     columns:
       - name: spot_id
-        description: Synthetic stable key for an example spot.
+        description: Stable spot key.
         tests: [not_null, unique]
       - name: spot_name
-        description: Clearly marked illustrative display name.
+        description: Display name.
         tests: [not_null]
       - name: coast_section
-        description: Illustrative coast section label.
+        description: Coast section label.
+        tests: [not_null]
+      - name: latitude
+        description: WGS84 latitude of the surf spot.
+        tests: [not_null]
+      - name: longitude
+        description: WGS84 longitude of the surf spot.
         tests: [not_null]
       - name: shore_normal_degrees
-        description: TODO_VERIFY; clockwise seaward-facing direction in degrees.
+        description: Seaward-facing coastline normal, clockwise from true north.
+      - name: offshore_from_degrees
+        description: Clockwise start of the offshore wind sector.
+        tests: &compass
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 360
+      - name: offshore_to_degrees
+        description: Clockwise end of the offshore wind sector.
+        tests: *compass
+      - name: onshore_from_degrees
+        description: Clockwise start of the onshore wind sector.
+        tests: *compass
+      - name: onshore_to_degrees
+        description: Clockwise end of the onshore wind sector.
+        tests: *compass
       - name: wave_station_id
-        description: TODO_VERIFY; verified RWS station identifier required.
-      - name: wind_station_id
-        description: TODO_VERIFY; verified KNMI station identifier required.
-      - name: is_illustrative
-        description: Marks seed rows as non-operational examples.
+        description: RWS location code; must match a configured series in stations.yml.
         tests: [not_null]
+  - name: wind_stations
+    description: KNMI coastal stations with coordinates from the uurgegevens response header.
+    columns:
+      - name: wind_station_id
+        description: KNMI station number.
+        tests: [not_null, unique]
+      - name: station_name
+        description: KNMI station name.
+        tests: [not_null]
+      - name: latitude
+        description: WGS84 latitude.
+        tests: [not_null]
+      - name: longitude
+        description: WGS84 longitude.
+        tests: [not_null]
+  - name: spot_wind_stations
+    description: Which wind stations are interpolated for each spot.
+    columns:
+      - name: spot_id
+        description: Spot key.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('spots')
+                field: spot_id
+      - name: wind_station_id
+        description: KNMI station number.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('wind_stations')
+                field: wind_station_id
   - name: surfability_rules
-    description: Starter score thresholds, allowed wind classes, component weights, and surfable cutoff. Values are illustrative.
+    description: Starter score thresholds, allowed wind classes, component weights, and surfable cutoff; to be tuned against surf sessions.
     columns:
       - name: rule_name
         description: Identifier of the scoring rule set.
@@ -35,10 +91,13 @@ seeds:
         description: Maximum permitted wave height in metres.
         tests: [not_null]
       - name: min_period_s
-        description: Minimum permitted period in seconds.
+        description: Minimum permitted significant period (T1/3) in seconds.
         tests: [not_null]
       - name: max_wind_speed_ms
         description: Maximum permitted wind speed in metres per second.
+        tests: [not_null]
+      - name: calm_wind_speed_ms
+        description: Below this wind speed the wind class is calm regardless of direction.
         tests: [not_null]
       - name: allowed_wind_classes
         description: Pipe-delimited wind classes eligible for a nonzero score.
@@ -54,4 +113,7 @@ seeds:
         tests: [not_null]
       - name: surfable_score_threshold
         description: Minimum weighted score from 0 to 100 for is_surfable.
+        tests: [not_null]
+      - name: min_sun_elevation_degrees
+        description: Minimum solar elevation for an hour to count as daylight; -6 is civil twilight (first light).
         tests: [not_null]

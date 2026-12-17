@@ -1,7 +1,0 @@
-Tijdstip,Locatie.Code,Grootheid.Code,Meetwaarde.Waarde_Numeriek,Eenheid.Code
-2024-01-01T10:00:00+01:00,fixture_wave_station,wave_height,1.2,m
-2024-01-01T10:00:00+01:00,fixture_wave_station,wave_period,7.5,s
-2024-01-01T10:00:00+01:00,fixture_wave_station,water_level,0.8,m
-2024-01-01T10:00:00+01:00,fixture_wave_station,water_temperature,8.5,degC
-2024-01-01T11:00:00+01:00,fixture_wave_station,wave_height,1.4,m
-2024-01-01T11:00:00+01:00,fixture_wave_station,wave_period,8.0,s
