@@ -35,6 +35,10 @@ make ingest START=2026-11-01 END=2026-12-16  # live backfill
 make dbt-build
 ```
 
+After changing a seed (spots, wind sectors, scoring rules), run
+`make dbt-rebuild`: the incremental fact table otherwise only reprocesses
+the last 3 days, so older hours would keep the old classification.
+
 The database is `warehouse.duckdb` in the repository root; set
 `WAREHOUSE_PATH` to use another file.
 
@@ -47,9 +51,10 @@ The database is `warehouse.duckdb` in the repository root; set
 * **Interpolated spot wind.** Neither spot has a weather station. Wind is an
   inverse-distance weighted blend of Hoek van Holland and IJmuiden, with a
   circular mean for direction (ADR 0005).
-* **Local knowledge as data.** Offshore wind sectors per spot live in a
-  seed: the Scheveningen harbour mole makes SW wind offshore there, but not
-  at Katwijk.
+* **Wind sectors from map data.** Shore normals and the shelter of the
+  Scheveningen harbour moles are computed from OpenStreetMap
+  (`scripts/derive_spot_geometry.py`, ADR 0007): SW wind is offshore at
+  Scheveningen Noord, but not at Katwijk.
 * **Source semantics made explicit.** KNMI hour 1-24 interval-end
   timestamps in UT, 0.1-unit integers, calm/variable direction codes; RWS
   frequency bands that would otherwise duplicate rows, cm units, and the
@@ -79,6 +84,7 @@ The database is `warehouse.duckdb` in the repository root; set
 ## Project structure
 
 * `ingestion/` — source adapters, DuckDB writer, and `config/stations.yml`.
+* `scripts/` — one-off analysis, e.g. deriving spot geometry from OSM.
 * `tests/` — pytest suite and real-source fixtures from 2026-12-14.
 * `dbt_project/` — staging, intermediate, and mart models, seeds, macros,
   and data tests.

@@ -3,11 +3,11 @@ version: 2
 seeds:
   - name: spots
     description: >
-      Surf spots. Offshore sectors come from local surf knowledge stated as
-      compass points (the Scheveningen harbour mole shelters SW wind) and
-      span the full 45-degree compass buckets of those points, e.g. "SW to
-      NE" = 22.5 -> 247.5. Onshore sectors are the shore normal +/- 45
-      degrees. Sectors run clockwise from *_from to *_to.
+      Surf spots in the surf zone, with wind sectors derived from
+      OpenStreetMap by scripts/derive_spot_geometry.py (ADR 0007): offshore
+      = land side of the coastline plus, at Scheveningen Noord, the bearings
+      covered by the harbour moles; onshore = shore normal +/- 45 degrees.
+      Sectors run clockwise from *_from to *_to.
     columns:
       - name: spot_id
         description: Stable spot key.

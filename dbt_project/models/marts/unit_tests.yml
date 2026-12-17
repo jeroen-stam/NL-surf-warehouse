@@ -6,8 +6,8 @@ x-spots: &spots
   format: csv
   rows: |
     spot_id,spot_name,coast_section,latitude,longitude,shore_normal_degrees,offshore_from_degrees,offshore_to_degrees,onshore_from_degrees,onshore_to_degrees,wave_station_id
-    scheveningen_noord,Scheveningen Noord,Zuid-Hollandse kust,52.1065,4.2705,310,22.5,247.5,265,355,hollandsekust.zuid.alpha
-    katwijk,Katwijk aan Zee,Zuid-Hollandse kust,52.2040,4.3940,298,22.5,202.5,253,343,hollandsekust.zuid.alpha
+    scheveningen_noord,Scheveningen Noord,Zuid-Hollandse kust,52.1047,4.2613,315,45,255,270,360,hollandsekust.zuid.alpha
+    katwijk,Katwijk aan Zee,Zuid-Hollandse kust,52.2065,4.3895,301,31,211,256,346,hollandsekust.zuid.alpha
 
 x-rules: &rules
   input: ref('surfability_rules')
@@ -70,9 +70,9 @@ unit_tests:
 
   - name: fct_surf_conditions_classifies_sw_wind_as_side_onshore_at_katwijk
     description: >
-      Geometry only, not an observed session: at Katwijk (shore normal 298,
-      offshore sector 22.5-202.5) SW wind of 220-235 degrees comes from the
-      sea side at 63-78 degrees off the normal, so it is side_onshore.
+      Geometry only, not an observed session: at Katwijk (shore normal 301,
+      offshore sector 31-211) SW wind of 220-235 degrees comes from the sea
+      side at 66-81 degrees off the normal, so it is side_onshore.
     model: fct_surf_conditions
     overrides:
       macros:

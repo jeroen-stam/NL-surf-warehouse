@@ -35,14 +35,14 @@
 
 ## Spots and scoring
 
-* Offshore sectors are local knowledge from the owner: Scheveningen Noord
-  NE-SW (harbour mole shelters SW), Katwijk NE-S. Compass points are read as
-  their full 45-degree buckets (SW = 202.5-247.5), so Scheveningen is
-  offshore from 22.5 to 247.5 and Katwijk from 22.5 to 202.5.
+* Wind sectors are derived from OpenStreetMap (ADR 0007): Scheveningen
+  Noord offshore 45-255 (land 45-225 plus harbour-mole shelter to 255),
+  Katwijk offshore 31-211. This matches the owner's description (SW-NE and
+  S-NE).
 * Onshore is shore normal +/- 45 degrees; other wind from the sea side
   (45-90 degrees off the normal) is `side_onshore`. For scoring both
   side-onshore and along-shore wind are side_light or side_hard by speed.
-  Shore normals were measured from coastline coordinates.
+  Shore normals (315 and 301) come from the OSM coastline.
 * Validation against real sessions is logged in `docs/VALIDATION.md`.
 * Onshore sectors were confirmed as roughly right by the owner (2026-12-17).
 * `is_surfable` requires daylight: solar elevation at the middle of the hour

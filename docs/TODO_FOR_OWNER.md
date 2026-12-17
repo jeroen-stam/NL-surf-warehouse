@@ -4,7 +4,7 @@
       (log them in `docs/VALIDATION.md`).
 * [ ] Confirm the side_light / side_hard quality scores in
       `wind_period_quality.csv` (not in the forecast app).
-* [ ] Align offshore sectors between this repo and nl-surf-forecast
+* [ ] Align offshore sectors in nl-surf-forecast with ADR 0007
       (the app uses 200-250 + sheltered for Scheveningen Noord and 90-150
       for Katwijk).
 * [x] Confirm the onshore sectors in `spots.csv` (derived from shore normals
